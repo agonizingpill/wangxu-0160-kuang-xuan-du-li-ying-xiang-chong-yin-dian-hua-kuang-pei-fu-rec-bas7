@@ -28,6 +28,11 @@ def read_live(conn, reference):
 
 
 def apply(conn, body, role):
+    # 交班补登可能以 finished-print 携带 handover/reregister 标记提交：
+    # 事实与原登记一致时走幂等补登，不产生新修订、不使原凭证失效。
+    if body.get("handover") or body.get("reregister") or body.get("supplement"):
+        from domain import handover
+        return handover.reregister(conn, body, role)
     reference = require_text(body, "ref", limit=80)
     expect = require_int(body, "expected_revision", 0, 1000000000, default=0)
     source = require_text(body, "source", limit=80, default=role)
@@ -55,6 +60,12 @@ def apply(conn, body, role):
     }
     save(conn, reference, observed + 1, 0, source, observed or None, record)
     return dict(current(conn, reference))
+
+
+def reregister(conn, body, role):
+    """交班照原数补登的兼容入口；实现见 :mod:`domain.handover`（事实不变则不升修订）。"""
+    from domain import handover
+    return handover.reregister(conn, body, role)
 
 
 def save(conn, reference, revision, withdrawn, source, prior, record):

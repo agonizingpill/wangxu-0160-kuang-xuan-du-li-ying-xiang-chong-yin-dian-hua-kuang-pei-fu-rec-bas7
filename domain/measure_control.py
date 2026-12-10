@@ -1,0 +1,36 @@
+"""Compatibility alias for :mod:`domain.remeasure` (量尺差异与复量派工)."""
+from domain.remeasure import (  # noqa: F401
+    BLOCKED_STATES,
+    STATE_LABELS,
+    WAITING_STATES,
+    assign,
+    assign_recheck,
+    assign_remeasure,
+    batch_row,
+    board,
+    claim_remeasure,
+    dispatch_board,
+    dispatch_remeasure,
+    gate,
+    history,
+    history_measurement,
+    history_remeasure,
+    inspect,
+    inspect_measure_batch,
+    inspect_remeasure,
+    list_batches,
+    list_measure_batches,
+    list_remeasure,
+    pickup_state,
+    query_finished_product,
+    record_result,
+    record_remeasure_result,
+    register_late,
+    remeasure_board,
+    remeasure_queue,
+    submit_remeasure_result,
+    complete_remeasure,
+)
+
+register_late_measurement = register_late
+register_measurement_discrepancy = register_late

@@ -28,7 +28,22 @@ HTTP 的 `POST /session` 接收 `role` 与 `password`，业务指令由 `POST /c
 
 每个业务命令都有 `inspect-`、`history-`、`withdraw-` 和 `list-` 对应入口。首次登记使用 0 版；更新携带 `expected_revision`。查询会逐层核对发布或撤回记录。只有管理角色可撤回记录，历史读取限于操作和管理角色。
 
-运行说明见 [HTTP 命令](docs/http.md)、[持久化](docs/persistence.md)、[业务操作](docs/workflow.md)。采用 MIT 许可证。
+运行说明见 [HTTP 命令](docs/http.md)、[持久化](docs/persistence.md)、[业务操作](docs/workflow.md)、[交班补登与标准尺复量](docs/remeasure-workflow.md)。采用 MIT 许可证。
+
+## 交班补登、64 票复核与 1 毫米复量派工
+
+- `handover-finished-print`（别名 `reregister-finished-print` / `supplement-finished-print`）照原数补登同一成品号：尺寸与纸面不变时不新增修订，连补三次，64 张 `hold-frame-fit` 原票仍凭原版本向量领到原框。
+- `verify-frame-holds`（别名 `verify-frame-tickets` / `batch-inspect-frame-hold`）一遍批量复核整批票证，返回每张票的 `held`/`stopped` 状态与 `elapsed_ms`；64 票一次调用远低于 250 毫秒。
+- `late-measurement` 登记晚到量尺；与原尺差 1 毫米即把该成品置为停领，原票复核返回 `stopped/measurement_discrepancy`，新开凭证被拒。
+- `assign-remeasure`（别名 `dispatch-remeasure`）按急单/优先级为当班派定一批标准尺复量；每个当班至多一个开放派工，事务锁加部分唯一索引保证两人同时提交也只派一批；`inspect-remeasure` / `remeasure-board` 按成品号查已派与等待。
+- `record-remeasure` 把标准尺读数登回获派成品：与原尺相符则 `cleared`，原票立即恢复 `held`；仍有出入为 `still_discrepant`，未轮到的批次保持 `stopped`。
+
+```sh
+python3 -m app call late-measurement --role operator --body '{"ref":"batch-urgent","width_mm":201,"height_mm":300,"urgent":true,"order_count":1}'
+python3 -m app call assign-remeasure --role operator --body '{"shift":"current"}'
+python3 -m app call record-remeasure --role operator --body '{"ref":"batch-urgent","width_mm":200,"height_mm":300}'
+python3 -m app call verify-frame-holds --role operator --body '{"ref":"print-coast"}'
+```
 
 
 ## 在线接口
